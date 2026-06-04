@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EGE Math Tutor - AI Agent 🤖</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 50%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: slideDown 0.5s ease;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .header h1 {
+            font-size: 3em;
+            background: linear-gradient(135deg, #00d4ff, #0099ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+        }
+
+        .header p {
+            color: #aaa;
+            font-size: 1.1em;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ===== SIDEBAR: STATISTICS ===== */
+        .sidebar {
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px solid #00d4ff;
+            border-radius: 15px;
+            padding: 25px;
+            height: fit-content;
+        }
+
+        .stat-group {
+            margin-bottom: 25px;
+        }
+
+        .stat-label {
+            color: #00d4ff;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .stat-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .stat-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #0099ff);
+            transition: width 0.3s ease;
+        }
+
+        .level-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #00d4ff, #0099ff);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin-top: 10px;
+        }
+
+        /* ===== MAIN: PROBLEM ===== */
+        .main-content {
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px solid #00d4ff;
+            border-radius: 15px;
+            padding: 35px;
+        }
+
+        .problem-header {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .problem-title {
+            color: #00d4ff;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .problem-difficulty {
+            color: #ffa500;
+        }
+
+        .problem-text {
+            font-size: 1.5em;
+            line-height: 1.8;
+            padding: 25px;
+            background: rgba(0, 212, 255, 0.05);
+            border-left: 4px solid #00d4ff;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-label {
+            display: block;
+            margin-bottom: 10px;
+            color: #aaa;
+            font-size: 0.95em;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #00d4ff;
+            background: rgba(0, 0, 0, 0.5);
+            color: #fff;
+            border-radius: 8px;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #00ff00;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        button {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #00ff00, #00dd00);
+            color: #000;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 255, 0, 0.3);
+        }
+
+        .btn-hint {
+            background: linear-gradient(135deg, #ffa500, #ff9000);
+            color: #000;
+        }
+
+        .btn-hint:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(255, 165, 0, 0.3);
+        }
+
+        .btn-skip {
+            background: linear-gradient(135deg, #ff6b6b, #ff5252);
+            color: #fff;
+        }
+
+        .btn-skip:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(255, 107, 107, 0.3);
+        }
+
+        .feedback {
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .feedback.show {
+            display: block;
+        }
+
+        .feedback.success {
+            background: rgba(0, 255, 100, 0.2);
+            border-left: 4px solid #00ff64;
+            color: #00ff64;
+        }
+
+        .feedback.error {
+            background: rgba(255, 100, 100, 0.2);
+            border-left: 4px solid #ff6b6b;
+            color: #ff9999;
+        }
+
+        .hint-box {
+            background: rgba(255, 165, 0, 0.1);
+            border: 2px solid #ffa500;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .hint-box.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .hint-label {
+            color: #ffa500;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .explanation {
+            background: rgba(0, 212, 255, 0.1);
+            border-left: 4px solid #00d4ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .explanation.show {
+            display: block;
+        }
+
+        .explanation-title {
+            color: #00d4ff;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        /* ===== SIDEBAR: INFO ===== */
+        .info-sidebar {
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px solid #00d4ff;
+            border-radius: 15px;
+            padding: 25px;
+            height: fit-content;
+        }
+
+        .info-box {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .info-box:last-child {
+            border-bottom: none;
+        }
+
+        .info-title {
+            color: #00d4ff;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .info-text {
+            color: #ddd;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        .loading {
+            text-align: center;
+            color: #aaa;
+            display: none;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #00d4ff;
+            border-top: 4px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            border-top: 1px solid rgba(0, 212, 255, 0.2);
+            color: #666;
+        }
+
+        .status-badge {
+            display: inline-block;
+            background: rgba(0, 255, 100, 0.2);
+            border: 1px solid #00ff64;
+            color: #00ff64;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🤖 EGE Math Tutor AI Agent</h1>
+            <p>Adaptive Learning System | Observe-Think-Act Architecture</p>
+        </div>
+
+        <!-- Main Layout -->
+        <div class="main-layout">
+            <!-- Left Sidebar: Stats -->
+            <div class="sidebar">
+                <div class="stat-group">
+                    <div class="stat-label">📊 Level</div>
+                    <div class="stat-value" id="level">1</div>
+                    <div class="level-badge" id="level-badge">🌱 Novice</div>
+                </div>
+
+                <div class="stat-group">
+                    <div class="stat-label">⭐ Experience</div>
+                    <div class="stat-value" id="xp">0</div>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="xp-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="stat-group">
+                    <div class="stat-label">🔥 Streak</div>
+                    <div class="stat-value" id="streak">0</div>
+                </div>
+
+                <div class="stat-group">
+                    <div class="stat-label">✅ Accuracy</div>
+                    <div class="stat-value" id="accuracy">0%</div>
+                    <div class="stat-bar">
+                        <div class="stat-fill" id="accuracy-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content: Problem -->
+            <div class="main-content">
+                <div class="problem-header">
+                    <div class="problem-title">
+                        Problem <span id="problem-id">0</span> · 
+                        <span class="problem-difficulty" id="problem-type">Equation</span>
+                    </div>
+                </div>
+
+                <div id="loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading problem...</p>
+                </div>
+
+                <div id="problem-content">
+                    <div class="problem-text" id="problem-text">
+                        Click "Start" to load your first problem
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">Your Answer:</label>
+                        <input type="text" id="answer-input" placeholder="Enter your answer..." />
+                    </div>
+
+                    <div class="button-group">
+                        <button class="btn-submit" onclick="submitAnswer()">✅ Check</button>
+                        <button class="btn-hint" onclick="getHint()">💡 Hint</button>
+                        <button class="btn-skip" onclick="skipProblem()">⏭️ Skip</button>
+                    </div>
+
+                    <div id="feedback" class="feedback"></div>
+                    <div id="hint-box" class="hint-box"></div>
+                    <div id="explanation" class="explanation"></div>
+                </div>
+            </div>
+
+            <!-- Right Sidebar: Info -->
+            <div class="info-sidebar">
+                <div class="info-box">
+                    <div class="info-title">🤖 AGENT STATUS</div>
+                    <div class="info-text">Observe-Think-Act</div>
+                    <div class="status-badge">Active</div>
+                </div>
+
+                <div class="info-box">
+                    <div class="info-title">📈 PROBLEMS SOLVED</div>
+                    <div class="info-text" style="font-size: 2em;" id="problems-solved">0</div>
+                </div>
+
+                <div class="info-box">
+                    <div class="info-title">🎯 WEAKEST TOPIC</div>
+                    <div class="info-text" id="weakest-topic">Loading...</div>
+                </div>
+
+                <div class="info-box">
+                    <div class="info-title">💡 HINTS USED</div>
+                    <div class="info-text" style="font-size: 1.5em;" id="hints-used">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>🎓 Powered by Claude AI Agent | EGE Mathematics Preparation System</p>
+        </div>
+    </div>
+
+    <script>
+        // ===== CONFIGURATION =====
+        const sessionId = 'student_' + Date.now();
+        const levelBadges = {
+            1: '🌱 Novice (Level 1)',
+            2: '🌿 Apprentice (Level 2)',
+            3: '🌳 Scholar (Level 3)',
+            4: '🔥 Expert (Level 4)',
+            5: '⭐ Master (Level 5)'
+        };
+
+        let currentProblem = null;
+        let hintLevel = 0;
+
+        // ===== INITIALIZATION =====
+        async function initializeSession() {
+            try {
+                const response = await fetch('/api/student/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ student_id: sessionId })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    console.log('Session created:', sessionId);
+                    updateStats(data.stats);
+                    loadProblem();
+                }
+            } catch (error) {
+                alert('Error initializing session: ' + error);
+            }
+        }
+
+        // ===== PROBLEM LOADING =====
+        async function loadProblem() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('problem-content').style.display = 'none';
+
+            try {
+                const response = await fetch('/api/problem/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ student_id: sessionId })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    currentProblem = data.problem;
+                    hintLevel = 0;
+
+                    // Update UI
+                    document.getElementById('problem-id').textContent = currentProblem.id;
+                    document.getElementById('problem-type').textContent = currentProblem.type.charAt(0).toUpperCase() + currentProblem.type.slice(1);
+                    document.getElementById('problem-text').textContent = currentProblem.question;
+                    document.getElementById('answer-input').value = '';
+                    document.getElementById('answer-input').focus();
+
+                    // Clear previous feedback
+                    clearFeedback();
+                }
+            } catch (error) {
+                alert('Error loading problem: ' + error);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('problem-content').style.display = 'block';
+            }
+        }
+
+        // ===== ANSWER CHECKING =====
+        async function submitAnswer() {
+            const answer = document.getElementById('answer-input').value;
+            if (!answer) {
+                alert('Please enter an answer!');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/answer/check', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        student_id: sessionId,
+                        answer: answer,
+                        problem_id: currentProblem.id
+                    })
+                });
+
+                const data = response.json().then(d => {
+                    if (d.success) {
+                        const feedback = d.feedback;
+                        showFeedback(feedback.correct, feedback.message);
+
+                        if (!feedback.correct) {
+                            showExplanation(feedback.correct_answer, feedback.explanation);
+                        }
+
+                        if (feedback.level_up) {
+                            showLevelUp(feedback.new_level, feedback.level_up_message);
+                        }
+
+                        updateStats(d.stats);
+
+                        // Load next problem after delay
+                        setTimeout(() => {
+                            loadProblem();
+                        }, 3000);
+                    }
+                });
+            } catch (error) {
+                alert('Error checking answer: ' + error);
+            }
+        }
+
+        // ===== HINTS =====
+        async function getHint() {
+            if (!currentProblem) return;
+
+            try {
+                const response = await fetch('/api/hint/get', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ student_id: sessionId })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showHint(data.hint, data.hint_level);
+                }
+            } catch (error) {
+                alert('Error getting hint: ' + error);
+            }
+        }
+
+        // ===== UI UPDATES =====
+        function updateStats(stats) {
+            document.getElementById('level').textContent = stats.level;
+            document.getElementById('xp').textContent = stats.xp;
+            document.getElementById('streak').textContent = stats.streak + ' 🔥';
+            document.getElementById('accuracy').textContent = stats.accuracy + '%';
+            document.getElementById('level-badge').textContent = levelBadges[stats.level];
+            document.getElementById('problems-solved').textContent = stats.total_problems;
+            document.getElementById('hints-used').textContent = stats.hint_requests;
+
+            // Update bars
+            document.getElementById('xp-bar').style.width = (stats.xp % 100) + '%';
+            document.getElementById('accuracy-bar').style.width = stats.accuracy + '%';
+
+            // Update weakest topic
+            let weakest = 'All topics balanced!';
+            for (const [topic, errors] of Object.entries(stats.weak_areas)) {
+                if (errors > 0) {
+                    weakest = topic.replace(/_/g, ' ');
+                    break;
+                }
+            }
+            document.getElementById('weakest-topic').textContent = weakest;
+        }
+
+        function showFeedback(correct, message) {
+            const feedbackEl = document.getElementById('feedback');
+            feedbackEl.textContent = message;
+            feedbackEl.className = 'feedback show ' + (correct ? 'success' : 'error');
+        }
+
+        function showHint(hint, level) {
+            const hintEl = document.getElementById('hint-box');
+            hintEl.innerHTML = `
+                <div class="hint-label">💡 Hint ${level}/3</div>
+                <div>${hint}</div>
+            `;
+            hintEl.classList.add('show');
+        }
+
+        function showExplanation(answer, explanation) {
+            const explEl = document.getElementById('explanation');
+            explEl.innerHTML = `
+                <div class="explanation-title">Correct Answer: ${answer}</div>
+                <div>${explanation}</div>
+            `;
+            explEl.classList.add('show');
+        }
+
+        function showLevelUp(level, message) {
+            alert(message);
+        }
+
+        function clearFeedback() {
+            document.getElementById('feedback').classList.remove('show');
+            document.getElementById('hint-box').classList.remove('show');
+            document.getElementById('explanation').classList.remove('show');
+        }
+
+        function skipProblem() {
+            loadProblem();
+        }
+
+        // ===== KEYBOARD SUPPORT =====
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeSession();
+            document.getElementById('answer-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') submitAnswer();
+            });
+        });
+    </script>
+</body>
+</html>

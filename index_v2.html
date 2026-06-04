@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EGE Math Tutor v2.0</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #8b5cf6;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --transition: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+            --font: 'Poppins', system-ui, sans-serif;
+            --mono: 'JetBrains Mono', monospace;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,.2), 0 10px 20px -5px rgba(0,0,0,.3);
+            --shadow-lg: 0 20px 40px -15px rgba(99,102,241,.25);
+        }
+        [data-theme="dark"] {
+            --bg: #0f172a;
+            --bg-card: rgba(30, 41, 59, 0.75);
+            --bg-glass: rgba(30, 41, 59, 0.55);
+            --border: rgba(148, 163, 184, 0.15);
+            --text: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --input-bg: rgba(15, 23, 42, 0.6);
+        }
+        [data-theme="light"] {
+            --bg: #f8fafc;
+            --bg-card: rgba(255, 255, 255, 0.9);
+            --bg-glass: rgba(255, 255, 255, 0.85);
+            --border: rgba(99, 102, 241, 0.2);
+            --text: #0f172a;
+            --text-secondary: #475569;
+            --input-bg: #fff;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { font-size: calc(100% * var(--ui-scale, 100) / 100); }
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.5;
+            transition: background var(--transition), color var(--transition);
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 20% -10%, rgba(99,102,241,.2), transparent),
+                radial-gradient(ellipse 60% 40% at 90% 10%, rgba(6,182,212,.12), transparent);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .app { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 16px 24px 48px; }
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding: 16px 24px;
+            background: var(--bg-glass);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 24px;
+        }
+        .nav__brand { display: flex; align-items: center; gap: 12px; }
+        .nav__logo {
+            width: 44px; height: 44px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: var(--radius-sm);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+        }
+        .nav__title { font-size: 1.25rem; font-weight: 700; }
+        .nav__subtitle { font-size: 0.75rem; color: var(--text-secondary); }
+        .nav__tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .nav__tab {
+            padding: 10px 16px;
+            min-height: 48px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font);
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+        .nav__tab:hover { color: var(--text); background: rgba(99,102,241,.1); }
+        .nav__tab--active {
+            color: #fff;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            box-shadow: 0 4px 14px rgba(99,102,241,.4);
+        }
+        .nav__actions { display: flex; gap: 8px; align-items: center; }
+        .btn-icon {
+            width: 48px; height: 48px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: transform var(--transition);
+        }
+        .btn-icon:hover { transform: scale(1.05); }
+        .view { display: none; animation: fadeIn var(--transition); }
+        .view--active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        .grid { display: grid; gap: 24px; }
+        .grid--dashboard { grid-template-columns: 280px 1fr 260px; }
+        @media (max-width: 1024px) { .grid--dashboard { grid-template-columns: 1fr; } }
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow);
+            transition: transform var(--transition), box-shadow var(--transition);
+        }
+        .card:hover { box-shadow: var(--shadow-lg); }
+        .card__title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent);
+            margin-bottom: 12px;
+        }
+        .stat-value { font-size: 2rem; font-weight: 700; line-height: 1.2; }
+        .stat-label { font-size: 0.875rem; color: var(--text-secondary); margin-top: 4px; }
+        .progress-ring {
+            width: 64px; height: 64px;
+            border-radius: 50%;
+            background: conic-gradient(var(--primary) var(--pct, 0%), var(--border) 0);
+            display: flex; align-items: center; justify-content: center;
+            margin: 12px auto 0;
+        }
+        .progress-ring span {
+            width: 48px; height: 48px;
+            background: var(--bg-card);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem; font-weight: 600;
+        }
+        .bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 12px; }
+        .bar__fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: 4px;
+            transition: width 600ms ease;
+        }
+        .problem-display {
+            font-family: var(--mono);
+            font-size: 1.25rem;
+            padding: 24px;
+            background: rgba(99,102,241,.08);
+            border-left: 4px solid var(--primary);
+            border-radius: var(--radius-sm);
+            margin: 16px 0 24px;
+            line-height: 1.8;
+        }
+        .input {
+            width: 100%;
+            padding: 16px;
+            font-family: var(--mono);
+            font-size: 1rem;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--input-bg);
+            color: var(--text);
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+        .input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99,102,241,.2);
+        }
+        .btn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 16px 0; }
+        .btn {
+            min-height: 48px;
+            padding: 12px 20px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: var(--font);
+            font-weight: 600;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: transform var(--transition), box-shadow var(--transition);
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn--primary { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; }
+        .btn--accent { background: linear-gradient(135deg, var(--accent), var(--primary)); color: #fff; }
+        .btn--ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .btn--warn { background: var(--warning); color: #000; }
+        .feedback {
+            padding: 16px;
+            border-radius: var(--radius-sm);
+            margin: 16px 0;
+            display: none;
+        }
+        .feedback--show { display: block; animation: fadeIn var(--transition); }
+        .feedback--ok { background: rgba(16,185,129,.15); border-left: 4px solid var(--success); color: var(--success); }
+        .feedback--err { background: rgba(239,68,68,.15); border-left: 4px solid var(--error); color: var(--error); }
+        .timer { font-family: var(--mono); font-size: 1.5rem; color: var(--accent); text-align: center; margin: 8px 0; }
+        .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+        .badge {
+            text-align: center;
+            padding: 16px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            opacity: 0.45;
+            filter: grayscale(0.8);
+            transition: all var(--transition);
+        }
+        .badge--unlocked {
+            opacity: 1;
+            filter: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(99,102,241,.2);
+        }
+        .badge--unlocked.badge--legendary { border-color: #fbbf24; box-shadow: 0 0 24px rgba(251,191,36,.3); }
+        .badge--unlocked.badge--epic { border-color: var(--secondary); }
+        .badge--unlocked.badge--rare { border-color: var(--accent); }
+        .badge__icon { font-size: 2rem; margin-bottom: 8px; }
+        .badge__name { font-size: 0.8rem; font-weight: 600; }
+        .history-item {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .history-item:last-child { border-bottom: none; }
+        .tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            background: rgba(99,102,241,.2);
+            color: var(--primary);
+        }
+        .tag--ok { background: rgba(16,185,129,.2); color: var(--success); }
+        .tag--fail { background: rgba(239,68,68,.2); color: var(--error); }
+        .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+        .chart-box { height: 220px; position: relative; }
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card {
+            padding: 20px;
+            background: var(--bg-glass);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            text-align: center;
+        }
+        .stat-card h3 { font-size: 1.75rem; font-weight: 700; color: var(--primary); }
+        .settings-group { margin-bottom: 24px; }
+        .settings-group label { display: block; margin-bottom: 8px; font-weight: 500; }
+        .settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        select, input[type="range"] { width: 100%; max-width: 200px; }
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            padding: 16px 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--primary);
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-lg);
+            animation: slideToast var(--transition);
+            max-width: 320px;
+        }
+        @keyframes slideToast {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: none; opacity: 1; }
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.6);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .modal--open { display: flex; }
+        .modal__content {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 32px;
+            max-width: 400px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .loading { text-align: center; padding: 48px; color: var(--text-secondary); }
+        .spinner {
+            width: 40px; height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .empty { text-align: center; padding: 32px; color: var(--text-secondary); }
+        .mastery-list { display: flex; flex-direction: column; gap: 12px; }
+        .mastery-row { display: flex; align-items: center; gap: 12px; }
+        .mastery-row span:first-child { flex: 1; font-size: 0.8rem; text-transform: capitalize; }
+        .rec-card {
+            padding: 16px;
+            border: 1px dashed var(--border);
+            border-radius: var(--radius-sm);
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: border-color var(--transition);
+        }
+        .rec-card:hover { border-color: var(--primary); }
+        .level-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #fff;
+            margin-top: 8px;
+        }
+        .challenge-timer { font-family: var(--mono); color: var(--warning); font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <nav class="nav">
+            <div class="nav__brand">
+                <div class="nav__logo">🎓</div>
+                <div>
+                    <div class="nav__title">EGE Math Tutor</div>
+                    <div class="nav__subtitle">v2.0 · Observe-Think-Act</div>
+                </div>
+            </div>
+            <div class="nav__tabs" role="tablist">
+                <button class="nav__tab nav__tab--active" data-view="practice">Practice</button>
+                <button class="nav__tab" data-view="analytics">Analytics</button>
+                <button class="nav__tab" data-view="achievements">Achievements</button>
+                <button class="nav__tab" data-view="history">History</button>
+                <button class="nav__tab" data-view="review">Review</button>
+                <button class="nav__tab" data-view="challenges">Challenges</button>
+            </div>
+            <div class="nav__actions">
+                <button class="btn-icon" id="theme-toggle" title="Toggle theme">🌓</button>
+                <button class="btn-icon" id="settings-open" title="Settings">⚙️</button>
+            </div>
+        </nav>
+
+        <!-- Practice -->
+        <section id="view-practice" class="view view--active">
+            <div class="grid grid--dashboard">
+                <aside class="card">
+                    <div class="card__title">Your Progress</div>
+                    <div class="stat-value" id="stat-level">1</div>
+                    <div class="level-pill" id="level-badge">Novice</div>
+                    <div class="progress-ring" id="xp-ring" style="--pct: 0%">
+                        <span id="xp-pct">0%</span>
+                    </div>
+                    <div class="stat-label">XP: <strong id="stat-xp">0</strong></div>
+                    <div class="bar"><div class="bar__fill" id="xp-bar" style="width:0%"></div></div>
+                    <div style="margin-top:24px">
+                        <div class="stat-label">Streak</div>
+                        <div class="stat-value" id="stat-streak">0</div>
+                    </div>
+                    <div style="margin-top:16px">
+                        <div class="stat-label">Accuracy</div>
+                        <div class="stat-value" id="stat-accuracy">0%</div>
+                        <div class="bar"><div class="bar__fill" id="acc-bar" style="width:0%"></div></div>
+                    </div>
+                    <div style="margin-top:16px">
+                        <div class="stat-label">Badges</div>
+                        <div class="stat-value" id="stat-badges">0</div>
+                    </div>
+                </aside>
+
+                <main class="card">
+                    <div class="card__title">Current Problem · <span id="problem-meta">—</span></div>
+                    <div class="timer" id="timer" aria-live="polite">00:00</div>
+                    <div id="problem-loading" class="loading" style="display:none">
+                        <div class="spinner"></div>
+                        <p>Loading problem…</p>
+                    </div>
+                    <div id="problem-area">
+                        <div class="problem-display" id="problem-text">Start your session to load a problem.</div>
+                        <label class="stat-label" for="answer-input">Your answer</label>
+                        <input class="input" type="text" id="answer-input" placeholder="e.g. 4 or -3, 2" autocomplete="off" />
+                        <div class="btn-row">
+                            <button class="btn btn--primary" id="btn-submit">Check Answer</button>
+                            <button class="btn btn--warn" id="btn-hint">Hint</button>
+                            <button class="btn btn--ghost" id="btn-skip">Next Problem</button>
+                        </div>
+                        <div id="feedback" class="feedback"></div>
+                        <div id="hint-box" class="feedback" style="display:none"></div>
+                        <div id="explanation" class="feedback" style="display:none"></div>
+                    </div>
+                </main>
+
+                <aside class="card">
+                    <div class="card__title">Recommendations</div>
+                    <div id="rec-list"><p class="empty">Loading…</p></div>
+                    <div class="card__title" style="margin-top:24px">Mastery</div>
+                    <div class="mastery-list" id="mastery-mini"></div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- Analytics -->
+        <section id="view-analytics" class="view">
+            <div class="stats-row" id="analytics-cards"></div>
+            <div class="charts">
+                <div class="card"><div class="card__title">Accuracy (30 days)</div><div class="chart-box"><canvas id="chart-accuracy"></canvas></div></div>
+                <div class="card"><div class="card__title">By Topic</div><div class="chart-box"><canvas id="chart-topics"></canvas></div></div>
+                <div class="card"><div class="card__title">Time by Topic</div><div class="chart-box"><canvas id="chart-time"></canvas></div></div>
+                <div class="card"><div class="card__title">Mastery Overview</div><div class="chart-box"><canvas id="chart-mastery"></canvas></div></div>
+            </div>
+        </section>
+
+        <!-- Achievements -->
+        <section id="view-achievements" class="view">
+            <div class="card">
+                <div class="card__title">Achievements · <span id="badge-count">0/0</span></div>
+                <div class="badge-grid" id="badge-grid"></div>
+            </div>
+        </section>
+
+        <!-- History -->
+        <section id="view-history" class="view">
+            <div class="card">
+                <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+                    <select id="hist-filter-topic" class="input" style="max-width:200px;padding:10px">
+                        <option value="">All topics</option>
+                    </select>
+                    <select id="hist-filter-status" class="input" style="max-width:160px;padding:10px">
+                        <option value="">All results</option>
+                        <option value="true">Correct only</option>
+                        <option value="false">Incorrect only</option>
+                    </select>
+                    <select id="hist-sort" class="input" style="max-width:160px;padding:10px">
+                        <option value="date">Sort by date</option>
+                        <option value="time">Sort by time spent</option>
+                        <option value="difficulty">Sort by difficulty</option>
+                    </select>
+                    <button class="btn btn--ghost" id="hist-refresh">Refresh</button>
+                </div>
+                <div id="history-list"></div>
+            </div>
+        </section>
+
+        <!-- Review -->
+        <section id="view-review" class="view">
+            <div class="card">
+                <div class="card__title">Spaced Repetition · Due Today</div>
+                <p class="stat-label" style="margin-bottom:16px">Intervals: 1 → 3 → 7 → 14 → 30 days</p>
+                <div id="review-list"></div>
+            </div>
+        </section>
+
+        <!-- Challenges -->
+        <section id="view-challenges" class="view">
+            <div class="card">
+                <div class="card__title">Weekly Challenge</div>
+                <p class="challenge-timer" id="challenge-timer"></p>
+                <div id="challenge-list" style="margin-top:16px"></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Settings modal -->
+    <div class="modal" id="settings-modal" role="dialog">
+        <div class="modal__content">
+            <h2 style="margin-bottom:24px">Settings</h2>
+            <div class="settings-group">
+                <div class="settings-row">
+                    <span>Theme</span>
+                    <select id="set-theme"><option value="dark">Dark</option><option value="light">Light</option></select>
+                </div>
+                <div class="settings-row">
+                    <span>Difficulty curve</span>
+                    <select id="set-curve"><option value="normal">Normal</option><option value="fast">Faster</option><option value="slow">Slower</option></select>
+                </div>
+                <div class="settings-row">
+                    <span>Max hints</span>
+                    <select id="set-hints"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option></select>
+                </div>
+                <div class="settings-row">
+                    <span>Problem timer</span>
+                    <input type="checkbox" id="set-timer" checked />
+                </div>
+                <div class="settings-row">
+                    <span>UI scale (%)</span>
+                    <input type="range" id="set-scale" min="90" max="120" value="100" />
+                </div>
+            </div>
+            <button class="btn btn--primary" id="settings-save" style="width:100%">Save</button>
+            <button class="btn btn--ghost" id="settings-close" style="width:100%;margin-top:8px">Close</button>
+        </div>
+    </div>
+
+    <div class="modal" id="badge-modal">
+        <div class="modal__content">
+            <div style="font-size:3rem" id="badge-modal-icon"></div>
+            <h3 id="badge-modal-name" style="margin:12px 0"></h3>
+            <p id="badge-modal-desc" style="color:var(--text-secondary)"></p>
+            <button class="btn btn--primary" id="badge-modal-close" style="margin-top:16px">Awesome!</button>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toasts"></div>
+
+    <script>
+        const sessionId = 'student_' + Date.now();
+        const LEVEL_NAMES = {1:'Novice',2:'Apprentice',3:'Scholar',4:'Expert',5:'Master'};
+        let currentProblem = null;
+        let timerSec = 0;
+        let timerInterval = null;
+        let charts = {};
+
+        const api = (path, body) => fetch(path, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({student_id: sessionId, ...body})
+        }).then(r => r.json());
+
+        function toast(msg) {
+            const el = document.createElement('div');
+            el.className = 'toast';
+            el.textContent = msg;
+            document.getElementById('toasts').appendChild(el);
+            setTimeout(() => el.remove(), 4000);
+        }
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('ege_theme', theme);
+        }
+
+        function loadLocalSettings() {
+            const theme = localStorage.getItem('ege_theme') || 'dark';
+            applyTheme(theme);
+            document.getElementById('set-theme').value = theme;
+            const scale = localStorage.getItem('ege_ui_scale') || '100';
+            document.documentElement.style.setProperty('--ui-scale', scale);
+            document.getElementById('set-scale').value = scale;
+        }
+
+        async function initSession() {
+            const data = await api('/api/student/create', {});
+            if (data.success) {
+                updateStatsUI(data.stats);
+                loadProblem();
+                loadRecommendations();
+                loadMasteryMini();
+            }
+        }
+
+        function updateStatsUI(stats) {
+            document.getElementById('stat-level').textContent = stats.level;
+            document.getElementById('level-badge').textContent =
+                (LEVEL_NAMES[stats.level] || 'Student') + ' · L' + stats.level;
+            document.getElementById('stat-xp').textContent = stats.xp;
+            document.getElementById('stat-streak').textContent = stats.streak + ' 🔥';
+            document.getElementById('stat-accuracy').textContent = stats.accuracy + '%';
+            document.getElementById('stat-badges').textContent = stats.badges_unlocked || 0;
+            const xpMod = stats.xp % 500;
+            const pct = Math.round((xpMod / 500) * 100);
+            document.getElementById('xp-bar').style.width = pct + '%';
+            document.getElementById('xp-ring').style.setProperty('--pct', pct + '%');
+            document.getElementById('xp-pct').textContent = pct + '%';
+            document.getElementById('acc-bar').style.width = stats.accuracy + '%';
+        }
+
+        function startTimer() {
+            stopTimer();
+            timerSec = 0;
+            updateTimerDisplay();
+            const enabled = localStorage.getItem('ege_timer') !== 'false';
+            if (!enabled) return;
+            timerInterval = setInterval(() => {
+                timerSec++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        function updateTimerDisplay() {
+            const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
+            const s = String(timerSec % 60).padStart(2, '0');
+            document.getElementById('timer').textContent = m + ':' + s;
+        }
+
+        async function loadProblem(problemId) {
+            document.getElementById('problem-loading').style.display = 'block';
+            document.getElementById('problem-area').style.opacity = '0.5';
+            const data = await api('/api/problem/generate', problemId ? {problem_id: problemId} : {});
+            document.getElementById('problem-loading').style.display = 'none';
+            document.getElementById('problem-area').style.opacity = '1';
+            if (data.success && data.problem) {
+                currentProblem = data.problem;
+                document.getElementById('problem-text').textContent = data.problem.question;
+                document.getElementById('problem-meta').textContent =
+                    data.problem.id + ' · ' + data.problem.topic.replace(/_/g, ' ');
+                document.getElementById('answer-input').value = '';
+                clearFeedback();
+                startTimer();
+            }
+        }
+
+        async function submitAnswer() {
+            const answer = document.getElementById('answer-input').value.trim();
+            if (!answer) { toast('Enter an answer first'); return; }
+            stopTimer();
+            const data = await api('/api/answer/check', {answer, time_spent: timerSec});
+            if (!data.success) { toast(data.error || 'Error'); return; }
+            const fb = data.feedback;
+            showFeedback(fb.correct, fb.message, fb);
+            updateStatsUI(data.stats);
+            if (data.new_badges && data.new_badges.length) {
+                data.new_badges.forEach(showBadgeUnlock);
+            }
+            if (fb.level_up) toast(fb.level_up_message);
+            setTimeout(() => {
+                loadProblem();
+                loadRecommendations();
+                loadMasteryMini();
+            }, fb.correct ? 2000 : 4000);
+        }
+
+        function showFeedback(correct, message, fb) {
+            const el = document.getElementById('feedback');
+            el.className = 'feedback feedback--show ' + (correct ? 'feedback--ok' : 'feedback--err');
+            el.textContent = message + (fb.time_spent ? ` (${fb.time_spent}s)` : '');
+            if (!correct && fb.explanation) {
+                const ex = document.getElementById('explanation');
+                ex.style.display = 'block';
+                ex.className = 'feedback feedback--show feedback--err';
+                ex.innerHTML = '<strong>Answer:</strong> ' + (fb.correct_answer || []).join(', ') +
+                    '<br><br>' + fb.explanation;
+            }
+        }
+
+        function clearFeedback() {
+            ['feedback','hint-box','explanation'].forEach(id => {
+                const el = document.getElementById(id);
+                el.className = 'feedback';
+                el.style.display = 'none';
+                el.textContent = '';
+            });
+        }
+
+        async function getHint() {
+            const data = await api('/api/hint/get', {});
+            if (data.success) {
+                const box = document.getElementById('hint-box');
+                box.style.display = 'block';
+                box.className = 'feedback feedback--show';
+                box.style.borderLeft = '4px solid var(--warning)';
+                box.innerHTML = '<strong>Hint ' + data.hint_level + '</strong><br>' + data.hint;
+            }
+        }
+
+        async function loadRecommendations() {
+            const data = await api('/api/recommendations', {});
+            const el = document.getElementById('rec-list');
+            if (!data.success || !data.recommendations.length) {
+                el.innerHTML = '<p class="empty">No recommendations yet</p>';
+                return;
+            }
+            el.innerHTML = data.recommendations.map(r =>
+                `<div class="rec-card" data-id="${r.id}">
+                    <div class="tag">${r.topic.replace(/_/g,' ')}</div>
+                    <p style="margin:8px 0;font-size:0.85rem">${r.question.slice(0,60)}…</p>
+                    <small style="color:var(--text-secondary)">${r.reason}</small>
+                </div>`
+            ).join('');
+            el.querySelectorAll('.rec-card').forEach(card => {
+                card.addEventListener('click', () => loadProblem(card.dataset.id));
+            });
+        }
+
+        async function loadMasteryMini() {
+            const data = await api('/api/mastery', {});
+            const el = document.getElementById('mastery-mini');
+            if (!data.success) return;
+            const items = Object.entries(data.mastery)
+                .filter(([,v]) => v > 0)
+                .sort((a,b) => b[1]-a[1])
+                .slice(0, 5);
+            el.innerHTML = items.length ? items.map(([t,v]) =>
+                `<div class="mastery-row"><span>${t.replace(/_/g,' ')}</span>
+                <div class="bar" style="flex:2"><div class="bar__fill" style="width:${v}%"></div></div>
+                <span>${v}%</span></div>`
+            ).join('') : '<p class="empty">Solve problems to build mastery</p>';
+        }
+
+        async function loadAnalytics() {
+            const data = await api('/api/analytics', {});
+            if (!data.success) return;
+            const a = data.analytics;
+            document.getElementById('analytics-cards').innerHTML = `
+                <div class="stat-card"><h3>${a.total_problems}</h3><p class="stat-label">Total solved</p></div>
+                <div class="stat-card"><h3>${a.accuracy}%</h3><p class="stat-label">Accuracy</p></div>
+                <div class="stat-card"><h3>${a.best_streak}</h3><p class="stat-label">Best streak</p></div>
+                <div class="stat-card"><h3>${formatTime(a.total_study_seconds)}</h3><p class="stat-label">Study time</p></div>
+                <div class="stat-card"><h3>${a.avg_time_per_problem}s</h3><p class="stat-label">Avg time</p></div>
+                <div class="stat-card"><h3>${a.estimated_mastery}%</h3><p class="stat-label">Est. mastery</p></div>`;
+            renderCharts(a);
+        }
+
+        function formatTime(sec) {
+            const h = Math.floor(sec / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            return h ? `${h}h ${m}m` : `${m}m`;
+        }
+
+        function renderCharts(a) {
+            const opts = {responsive:true, maintainAspectRatio:false,
+                plugins:{legend:{labels:{color:getComputedStyle(document.body).color}}}};
+            const textColor = getComputedStyle(document.body).getPropertyValue('--text-secondary');
+
+            if (charts.accuracy) charts.accuracy.destroy();
+            charts.accuracy = new Chart(document.getElementById('chart-accuracy'), {
+                type: 'line',
+                data: {
+                    labels: a.accuracy_trend.map(d => d.date.slice(5)),
+                    datasets: [{label:'Accuracy %', data: a.accuracy_trend.map(d => d.accuracy),
+                        borderColor:'#6366f1', tension:0.3, fill:true,
+                        backgroundColor:'rgba(99,102,241,.1)'}]
+                },
+                options: {...opts, scales:{y:{max:100, ticks:{color:textColor}}, x:{ticks:{color:textColor}}}}
+            });
+
+            if (charts.topics) charts.topics.destroy();
+            charts.topics = new Chart(document.getElementById('chart-topics'), {
+                type: 'bar',
+                data: {
+                    labels: a.topic_performance.map(t => t.topic.slice(0,12)),
+                    datasets: [{label:'Accuracy', data: a.topic_performance.map(t => t.accuracy),
+                        backgroundColor:'#8b5cf6'}]
+                },
+                options: opts
+            });
+
+            if (charts.time) charts.time.destroy();
+            charts.time = new Chart(document.getElementById('chart-time'), {
+                type: 'doughnut',
+                data: {
+                    labels: a.time_by_topic.map(t => t.topic.slice(0,10)),
+                    datasets: [{data: a.time_by_topic.map(t => t.seconds),
+                        backgroundColor:['#6366f1','#8b5cf6','#06b6d4','#10b981','#f59e0b']}]
+                },
+                options: opts
+            });
+
+            if (charts.mastery) charts.mastery.destroy();
+            const masteryEntries = Object.entries(a.mastery).slice(0, 8);
+            charts.mastery = new Chart(document.getElementById('chart-mastery'), {
+                type: 'radar',
+                data: {
+                    labels: masteryEntries.map(([t]) => t.replace(/_/g,' ').slice(0,12)),
+                    datasets: [{label:'Mastery %', data: masteryEntries.map(([,v]) => v),
+                        borderColor:'#06b6d4', backgroundColor:'rgba(6,182,212,.2)'}]
+                },
+                options: {...opts, scales:{r:{max:100, ticks:{color:textColor}}}}
+            });
+        }
+
+        async function loadAchievements() {
+            const data = await api('/api/achievements', {});
+            if (!data.success) return;
+            document.getElementById('badge-count').textContent =
+                data.unlocked_count + '/' + data.total_count;
+            document.getElementById('badge-grid').innerHTML = data.badges.map(b =>
+                `<div class="badge ${b.unlocked ? 'badge--unlocked badge--'+b.rarity : ''}" title="${b.description}">
+                    <div class="badge__icon">${b.icon}</div>
+                    <div class="badge__name">${b.name}</div>
+                </div>`
+            ).join('');
+        }
+
+        function showBadgeUnlock(badge) {
+            document.getElementById('badge-modal-icon').textContent = badge.icon;
+            document.getElementById('badge-modal-name').textContent = badge.name + ' unlocked!';
+            document.getElementById('badge-modal-desc').textContent = badge.description;
+            document.getElementById('badge-modal').classList.add('modal--open');
+            toast('Achievement: ' + badge.name);
+        }
+
+        async function loadHistory() {
+            const topic = document.getElementById('hist-filter-topic').value;
+            const status = document.getElementById('hist-filter-status').value;
+            const sort = document.getElementById('hist-sort').value;
+            const body = {sort_by: sort};
+            if (topic) body.topic = topic;
+            if (status !== '') body.correct_only = status === 'true';
+            const data = await api('/api/history', body);
+            const el = document.getElementById('history-list');
+            if (!data.success || !data.history.length) {
+                el.innerHTML = '<p class="empty">No history yet</p>';
+                return;
+            }
+            el.innerHTML = data.history.map(h =>
+                `<div class="history-item">
+                    <div>
+                        <span class="tag ${h.correct?'tag--ok':'tag--fail'}">${h.correct?'Correct':'Wrong'}</span>
+                        <p style="margin:8px 0">${(h.question||h.problem_id||'').slice(0,80)}</p>
+                        <small style="color:var(--text-secondary)">${h.topic} · ${(h.timestamp||'').slice(0,16)} · ${h.time_spent||0}s</small>
+                    </div>
+                    <button class="btn btn--ghost" onclick="loadProblem('${h.problem_id}')">Retry</button>
+                </div>`
+            ).join('');
+        }
+
+        async function loadReview() {
+            const data = await api('/api/review/due', {});
+            const el = document.getElementById('review-list');
+            if (!data.success || !data.due.length) {
+                el.innerHTML = '<p class="empty">No reviews due — great job!</p>';
+                return;
+            }
+            el.innerHTML = data.due.map(p =>
+                `<div class="rec-card" onclick="loadProblem('${p.id}');switchView('practice')">
+                    <span class="tag">${p.topic.replace(/_/g,' ')}</span>
+                    <p style="margin:8px 0">${p.question}</p>
+                </div>`
+            ).join('');
+        }
+
+        async function loadChallenges() {
+            const data = await api('/api/weekly-challenge', {});
+            if (!data.success) return;
+            const sec = data.time_remaining_seconds;
+            const d = Math.floor(sec/86400), h = Math.floor((sec%86400)/3600);
+            document.getElementById('challenge-timer').textContent =
+                `Resets in ${d}d ${h}h · Week ${data.week}`;
+            document.getElementById('challenge-list').innerHTML = data.problems.map(p =>
+                `<div class="rec-card" style="opacity:${p.completed ? 0.65 : 1}">
+                    <span class="tag">+50 XP</span>
+                    <p style="margin:8px 0">${p.question}</p>
+                    <button class="btn btn--accent" style="margin-top:8px"
+                        onclick="startChallenge('${p.id}')">${p.completed?'Done':'Start'}</button>
+                </div>`
+            ).join('');
+        }
+
+        window.startChallenge = async (id) => {
+            switchView('practice');
+            await loadProblem(id);
+        };
+
+        window.loadProblem = loadProblem;
+        window.switchView = (name) => {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('view--active'));
+            document.querySelectorAll('.nav__tab').forEach(t => t.classList.remove('nav__tab--active'));
+            document.getElementById('view-' + name).classList.add('view--active');
+            document.querySelector(`[data-view="${name}"]`)?.classList.add('nav__tab--active');
+            if (name === 'analytics') loadAnalytics();
+            if (name === 'achievements') loadAchievements();
+            if (name === 'history') loadHistory();
+            if (name === 'review') loadReview();
+            if (name === 'challenges') loadChallenges();
+        };
+
+        document.querySelectorAll('.nav__tab').forEach(tab => {
+            tab.addEventListener('click', () => switchView(tab.dataset.view));
+        });
+
+        document.getElementById('btn-submit').addEventListener('click', submitAnswer);
+        document.getElementById('btn-hint').addEventListener('click', getHint);
+        document.getElementById('btn-skip').addEventListener('click', () => loadProblem());
+        document.getElementById('answer-input').addEventListener('keypress', e => {
+            if (e.key === 'Enter') submitAnswer();
+        });
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            applyTheme(next);
+            api('/api/settings', {settings: {theme: next}});
+        });
+
+        document.getElementById('settings-open').addEventListener('click', () =>
+            document.getElementById('settings-modal').classList.add('modal--open'));
+        document.getElementById('settings-close').addEventListener('click', () =>
+            document.getElementById('settings-modal').classList.remove('modal--open'));
+        document.getElementById('badge-modal-close').addEventListener('click', () =>
+            document.getElementById('badge-modal').classList.remove('modal--open'));
+
+        document.getElementById('settings-save').addEventListener('click', async () => {
+            const settings = {
+                theme: document.getElementById('set-theme').value,
+                difficulty_curve: document.getElementById('set-curve').value,
+                max_hints: parseInt(document.getElementById('set-hints').value, 10),
+                timer_enabled: document.getElementById('set-timer').checked,
+                ui_scale: parseInt(document.getElementById('set-scale').value, 10)
+            };
+            localStorage.setItem('ege_theme', settings.theme);
+            localStorage.setItem('ege_timer', settings.timer_enabled);
+            localStorage.setItem('ege_ui_scale', settings.ui_scale);
+            applyTheme(settings.theme);
+            document.documentElement.style.setProperty('--ui-scale', settings.ui_scale);
+            await api('/api/settings', {settings});
+            document.getElementById('settings-modal').classList.remove('modal--open');
+            toast('Settings saved');
+        });
+
+        document.getElementById('hist-refresh').addEventListener('click', loadHistory);
+        ['hist-filter-topic','hist-filter-status','hist-sort'].forEach(id => {
+            document.getElementById(id).addEventListener('change', loadHistory);
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLocalSettings();
+            initSession();
+            ALL_TOPICS.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t;
+                opt.textContent = t.replace(/_/g, ' ');
+                document.getElementById('hist-filter-topic').appendChild(opt);
+            });
+        });
+
+        const ALL_TOPICS = ['linear_equations','quadratic_equations','logarithm_basics',
+            'logarithm_equations','word_problems','absolute_value','exponents','inequalities'];
+    </script>
+</body>
+</html>
